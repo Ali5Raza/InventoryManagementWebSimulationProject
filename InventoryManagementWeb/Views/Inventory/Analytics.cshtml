@@ -1,0 +1,286 @@
+﻿@model InventoryManagementWeb.Models.AnalyticsViewModel
+@{
+    ViewData["Title"] = "Analytics";
+}
+
+<style>
+    .analytics-container {
+        padding: 20px;
+        background: #f5f7fa;
+        min-height: 100vh;
+    }
+
+    .summary-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .profit-card {
+        background: linear-gradient(135deg, #00b894, #00cec9);
+        color: white;
+    }
+
+    .loss-card {
+        background: linear-gradient(135deg, #ff4757, #ff6b81);
+        color: white;
+    }
+
+    .metric {
+        font-size: 28px;
+        font-weight: bold;
+    }
+
+    .insight-box {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 8px;
+    }
+
+    .recommendation {
+        background: #d1ecf1;
+        border-left: 4px solid #17a2b8;
+        padding: 12px;
+        margin: 10px 0;
+        border-radius: 8px;
+    }
+
+    .badge-success {
+        background: #00b894;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .badge-warning {
+        background: #fdcb6e;
+        color: #333;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .badge-danger {
+        background: #ff4757;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+</style>
+
+<div class="analytics-container">
+    <div class="summary-card">
+        <h2><i class="fas fa-chart-line"></i> Business Analytics Report</h2>
+        <p>Generated on: @DateTime.Now.ToString("dddd, MMMM dd, yyyy HH:mm:ss")</p>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="summary-card">
+                <h5><i class="fas fa-rupee-sign"></i> Total Sales</h5>
+                <div class="metric">Rs. @Model.TotalSales.ToString("N0")</div>
+                <small class="text-success">↑ Revenue Generated</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="summary-card">
+                <h5><i class="fas fa-shopping-cart"></i> Total Purchases</h5>
+                <div class="metric">Rs. @Model.TotalPurchases.ToString("N0")</div>
+                <small class="text-danger">↓ Cost Incurred</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="summary-card @(Model.TotalProfit >= 0 ? "profit-card" : "loss-card")">
+                <h5><i class="fas fa-chart-line"></i> Net Profit/Loss</h5>
+                <div class="metric">Rs. @Model.TotalProfit.ToString("N0")</div>
+                <small>@(Model.TotalProfit >= 0 ? "🎉 PROFITABLE" : "⚠️ IN LOSS")</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Insights (Auto-Generated) -->
+    <div class="summary-card">
+        <h4><i class="fas fa-lightbulb"></i> Key Insights</h4>
+
+        @if (Model.TotalProfit > 0)
+        {
+            <div class="insight-box">
+                <strong>✅ POSITIVE:</strong> Business is profitable with Rs. @Model.TotalProfit.ToString("N0") profit.
+                <br>Profit Margin: @(((Model.TotalProfit / Model.TotalSales) * 100).ToString("F1"))%
+            </div>
+        }
+        else
+        {
+            <div class="insight-box">
+                <strong>⚠️ ALERT:</strong> Business is in loss. Need to reduce purchases or increase sales.
+            </div>
+        }
+
+        @if (Model.FailedSalesCount > 0)
+        {
+            <div class="insight-box">
+                <strong>⚠️ OPPORTUNITY LOST:</strong> @Model.FailedSalesCount sales failed due to stock outs!
+                <br>Estimated lost revenue: <strong>Rs. @Model.LostRevenue.ToString("N0")</strong>
+            </div>
+        }
+
+        @if (Model.LowStockProducts.Any())
+        {
+            <div class="insight-box">
+                <strong>📦 STOCK ALERT:</strong> @Model.LowStockProducts.Count products are running low:
+                @foreach (var p in Model.LowStockProducts.Take(3))
+                {
+                    <span class="badge-warning">@p.Name</span>
+                }
+            </div>
+        }
+        @if (Model.LowStockProducts.Any())
+        {
+            <div class="insight-box">
+                <strong>📦 STOCK ALERT:</strong> @Model.LowStockProducts.Count products are running low:
+                @foreach (var p in Model.LowStockProducts.Take(3))
+                {
+                    <span class="badge-warning">@p.Name</span>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Best & Worst Products -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="summary-card">
+                <h4><i class="fas fa-star text-warning"></i> Best Performing Product</h4>
+                @if (Model.BestProduct != null)
+                {
+                    <div class="recommendation">
+                        <strong>@Model.BestProduct.Name</strong><br>
+                        Sales Value: Rs. @((Model.BestProduct.Quantity * Model.BestProduct.Price).ToString("N0"))<br>
+                        Status: <span class="badge-success">⭐ Star Product</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="recommendation">
+                        <em>No data available. Run a simulation first.</em>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="summary-card">
+                <h4><i class="fas fa-exclamation-triangle text-danger"></i> Needs Improvement</h4>
+                @if (Model.WorstProduct != null)
+                {
+                    <div class="recommendation">
+                        <strong>@Model.WorstProduct.Name</strong><br>
+                        Sales Value: Rs. @((Model.WorstProduct.Quantity * Model.WorstProduct.Price).ToString("N0"))<br>
+                        Suggestion: <span class="badge-warning">Increase marketing or reduce price</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="recommendation">
+                        <em>No data available. Run a simulation first.</em>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendations (Auto-Generated) -->
+    <div class="summary-card">
+        <h4><i class="fas fa-clipboard-list"></i> Actionable Recommendations</h4>
+
+        @if (Model.LowStockProducts.Any(p => p.Name.Contains("Laptop") || p.Name.Contains("Monitor")))
+        {
+            <div class="recommendation">
+                <strong>📈 Recommendation 1:</strong> Increase stock of high-value products (Laptops, Monitors).
+                <br>These products generate maximum profit but keep running out.
+            </div>
+        }
+
+        @if (Model.FailedSalesCount > 10)
+        {
+            <div class="recommendation">
+                <strong>🔄 Recommendation 2:</strong> Adjust auto-restock triggers.
+                <br>Restock when stock reaches 2x Reorder Level instead of 1x.
+            </div>
+        }
+
+        @if (Model.TotalProfit < Model.TotalSales * 0.3m)
+        {
+            <div class="recommendation">
+                <strong>💰 Recommendation 3:</strong> Review pricing strategy.
+                <br>Current margin is low. Consider 10-15% price increase on popular items.
+            </div>
+        }
+
+        <div class="recommendation">
+            <strong>✅ Recommendation 4:</strong> Run simulation weekly to track trends.
+            <br>This helps predict demand and optimize inventory levels.
+        </div>
+    </div>
+
+    <!-- Product Performance Table -->
+    <div class="summary-card">
+        <h4><i class="fas fa-table"></i> Product Performance</h4>
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Stock</th>
+                    <th>Price</th>
+                    <th>Total Value</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model.TopProducts)
+                {
+                    <tr>
+                        <td><strong>@product.Name</strong></td>
+                        <td>@product.Category</td>
+                        <td>@product.Quantity</td>
+                        <td>Rs. @product.Price.ToString("N0")</td>
+                        <td>Rs. @((product.Quantity * product.Price).ToString("N0"))</td>
+                        <td>
+                            @if (product.Quantity <= product.ReorderLevel)
+                            {
+                                <span class="badge-danger">Low Stock</span>
+                            }
+                            else
+                            {
+                                <span class="badge-success">Good</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- One-Line Summary for Presentation -->
+    <div class="summary-card text-center" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+        <h4><i class="fas fa-microphone-alt"></i> Final Result</h4>
+        <p style="font-size: 18px; margin: 0;">
+            @if (Model.TotalProfit > 0)
+            {
+                @:🎉 Business is PROFITABLE with Rs. @Model.TotalProfit.ToString("N0") in 7 days!
+            }
+            else
+            {
+                @:⚠️ Business is in LOSS. Need to optimize inventory management!
+            }
+            @Model.FailedSalesCount sales failed. Fix stock issues to increase profit by Rs. @Model.LostRevenue.ToString("N0").
+        </p>
+    </div>
+</div>

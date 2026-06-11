@@ -1,0 +1,263 @@
+﻿@model List<InventoryManagementWeb.Models.Product>
+@{
+    ViewData["Title"] = "Report";
+}
+
+<style>
+    .report-container {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        min-height: 100vh;
+        padding: 20px;
+    }
+
+    .report-card {
+        background: white;
+        border-radius: 20px;
+        padding: 25px;
+        margin-bottom: 25px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .stat-box {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        transition: transform 0.3s;
+    }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+        }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+
+    .table-custom {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+
+    .badge-success {
+        background: #00b894;
+        padding: 5px 12px;
+        border-radius: 20px;
+        color: white;
+        font-size: 12px;
+    }
+
+    .badge-danger {
+        background: #ff4757;
+        padding: 5px 12px;
+        border-radius: 20px;
+        color: white;
+        font-size: 12px;
+    }
+
+    .badge-warning {
+        background: #fdcb6e;
+        padding: 5px 12px;
+        border-radius: 20px;
+        color: #333;
+        font-size: 12px;
+    }
+
+    .print-btn {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 10px 25px;
+        border-radius: 10px;
+        transition: 0.3s;
+    }
+
+        .print-btn:hover {
+            transform: scale(1.05);
+            color: white;
+        }
+
+    @@media print {
+        .no-print {
+            display: none;
+        }
+
+        .report-container {
+            background: white;
+            padding: 0;
+        }
+
+        .stat-box {
+            background: #667eea;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
+</style>
+
+<div class="report-container">
+    <div class="container">
+        <!-- Header -->
+        <div class="report-card text-center">
+            <h1>
+                <i class="fas fa-chart-bar"></i> Inventory Report
+            </h1>
+            <p>Generated on: @DateTime.Now.ToString("dddd, MMMM dd, yyyy HH:mm:ss")</p>
+            <button class="print-btn no-print" onclick="window.print()">
+                <i class="fas fa-print"></i> Print Report
+            </button>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-box">
+                    <i class="fas fa-box fa-2x"></i>
+                    <div class="stat-value">@Model.Count</div>
+                    <div class="stat-label">Total Products</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box" style="background: linear-gradient(135deg, #f093fb, #f5576c);">
+                    <i class="fas fa-cubes fa-2x"></i>
+                    <div class="stat-value">@Model.Sum(p => p.Quantity).ToString("N0")</div>
+                    <div class="stat-label">Total Units</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box" style="background: linear-gradient(135deg, #4facfe, #00f2fe);">
+                    <i class="fas fa-rupee-sign fa-2x"></i>
+                    <div class="stat-value">Rs. @Model.Sum(p => p.Quantity * p.Price).ToString("N0")</div>
+                    <div class="stat-label">Total Value (PKR)</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-box" style="background: linear-gradient(135deg, #fa709a, #fee140);">
+                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    <div class="stat-value">@Model.Count(p => p.Quantity <= p.ReorderLevel)</div>
+                    <div class="stat-label">Low Stock Items</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="report-card">
+            <h4><i class="fas fa-list"></i> Product Details</h4>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover" id="reportTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Price (PKR)</th>
+                            <th>Total Value (PKR)</th>
+                            <th>Status</th>
+                            <th>Last Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model)
+                        {
+                            decimal totalValue = product.Quantity * product.Price;
+                            <tr>
+                                <td>
+                                    <i class="fas fa-box"></i> @product.Name
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">@product.Category</span>
+                                </td>
+                                <td>@product.Quantity.ToString("N0")</td>
+                                <td>Rs. @product.Price.ToString("N2")</td>
+                                <td>Rs. @totalValue.ToString("N2")</td>
+                                <td>
+                                    @if (product.Quantity <= product.ReorderLevel)
+                                    {
+                                        <span class="badge-danger">
+                                            <i class="fas fa-exclamation-circle"></i> Low Stock
+                                        </span>
+                                    }
+                                    else if (product.Quantity <= product.ReorderLevel * 2)
+                                    {
+                                        <span class="badge-warning">
+                                            <i class="fas fa-hourglass-half"></i> Running Low
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-success">
+                                            <i class="fas fa-check-circle"></i> Good
+                                        </span>
+                                    }
+                                </td>
+                                <td>@product.LastUpdated.ToString("yyyy-MM-dd HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-dark">
+                        <tr>
+                            <th colspan="4" class="text-end">Total:</th>
+                            <th>Rs. @Model.Sum(p => p.Quantity * p.Price).ToString("N2")</th>
+                            <th colspan="2"></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Summary Section -->
+        <div class="report-card">
+            <h4><i class="fas fa-chart-pie"></i> Summary</h4>
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Category Wise Distribution:</h6>
+                    <ul class="list-group">
+                        @foreach (var category in Model.GroupBy(p => p.Category))
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                @category.Key
+                                <span class="badge bg-primary rounded-pill">@category.Sum(p => p.Quantity) units</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Stock Status:</h6>
+                    <ul class="list-group">
+                        <li class="list-group-item d-flex justify-content-between align-items-center list-group-item-success">
+                            Healthy Stock
+                            <span class="badge bg-success rounded-pill">@Model.Count(p => p.Quantity > p.ReorderLevel * 2)</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center list-group-item-warning">
+                            Running Low
+                            <span class="badge bg-warning rounded-pill">@Model.Count(p => p.Quantity <= p.ReorderLevel * 2 && p.Quantity > p.ReorderLevel)</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center list-group-item-danger">
+                            Critical / Low Stock
+                            <span class="badge bg-danger rounded-pill">@Model.Count(p => p.Quantity <= p.ReorderLevel)</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Optional: Add search functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const table = document.getElementById('reportTable');
+        if (table) {
+            // Any table enhancements can go here
+        }
+    });
+</script>

@@ -1,0 +1,522 @@
+﻿@{
+    ViewData["Title"] = "Simulation";
+    var logs = ViewBag.Logs as List<string> ?? new List<string>();
+}
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    .simulation-page {
+        padding: 20px;
+        background: #f5f7fa;
+        min-height: 100vh;
+    }
+
+    /* Header Section */
+    .sim-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 25px;
+        color: white;
+        text-align: center;
+    }
+
+        .sim-header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .sim-header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+    /* Stats Cards */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+
+    .stat-item {
+        background: white;
+        padding: 18px;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        transition: 0.3s;
+    }
+
+        .stat-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+    .stat-number {
+        font-size: 28px;
+        font-weight: bold;
+        color: #667eea;
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        color: #666;
+    }
+
+    /* Control Buttons */
+    .controls-section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .controls-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 15px;
+        color: #333;
+    }
+
+    .buttons-group {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .btn-sim {
+        padding: 10px 24px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: 0.3s;
+    }
+
+        .btn-sim:hover {
+            transform: translateY(-2px);
+        }
+
+    .btn-primary {
+        background: #667eea;
+        color: white;
+    }
+
+    .btn-success {
+        background: #00b894;
+        color: white;
+    }
+
+    .btn-warning {
+        background: #fdcb6e;
+        color: #333;
+    }
+
+    .btn-danger {
+        background: #ff4757;
+        color: white;
+    }
+
+    .days-input {
+        width: 70px;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        text-align: center;
+    }
+
+    /* Output Section */
+    .output-section {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .output-header {
+        background: #2c3e50;
+        padding: 15px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .output-title {
+        color: white;
+        font-weight: 600;
+    }
+
+    .output-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .output-btn {
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        padding: 5px 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: 0.3s;
+    }
+
+        .output-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+    /* Console Output */
+    .console-output {
+        background: #1e1e2e;
+        color: #e0e0e0;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        height: 400px;
+        overflow-y: auto;
+        padding: 15px;
+        line-height: 1.6;
+    }
+
+    .console-line {
+        margin-bottom: 2px;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+        .console-line.sale {
+            color: #00d68f;
+        }
+
+        .console-line.purchase {
+            color: #4facfe;
+        }
+
+        .console-line.alert {
+            color: #ff6b6b;
+        }
+
+        .console-line.separator {
+            color: #ffd93d;
+            margin: 8px 0;
+        }
+
+        .console-line.info {
+            color: #a0a0a0;
+        }
+
+    .empty-console {
+        text-align: center;
+        padding: 80px 20px;
+        color: #888;
+    }
+
+        .empty-console i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+    /* Analytics Section */
+    .analytics-section {
+        margin-top: 20px;
+    }
+
+    .analytics-card {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 15px;
+        padding: 20px;
+        color: white;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .analytics-box {
+        text-align: center;
+        padding: 10px;
+        background: rgba(255,255,255,0.15);
+        border-radius: 10px;
+    }
+
+        .analytics-box small {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .analytics-box h3 {
+            margin: 5px 0 0;
+            font-size: 22px;
+        }
+
+    .profit-highlight {
+        color: #00d68f;
+    }
+
+    .loss-highlight {
+        color: #ff6b6b;
+    }
+
+    .insight-box {
+        background: rgba(255,255,255,0.1);
+        padding: 12px;
+        border-radius: 10px;
+        margin-top: 15px;
+    }
+
+    /* Scrollbar */
+    .console-output::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .console-output::-webkit-scrollbar-track {
+        background: #2d2d3d;
+    }
+
+    .console-output::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 4px;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .stats-grid
+
+    {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .buttons-group {
+        flex-direction: column;
+    }
+
+    .btn-sim {
+        width: 100%;
+    }
+
+    .analytics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    }
+</style>
+
+<div class="simulation-page">
+    <!-- Header -->
+    <div class="sim-header">
+        <h1>
+            <i class="fas fa-microchip"></i> Simulation Engine
+        </h1>
+        <p>Test your inventory with automated sales and purchases</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-item">
+            <div class="stat-number">@ViewBag.TotalProducts</div>
+            <div class="stat-label">Total Products</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number">@ViewBag.TotalUnits</div>
+            <div class="stat-label">Total Units</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number">@ViewBag.TotalValue</div>
+            <div class="stat-label">Value (PKR)</div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-number">@logs.Count</div>
+            <div class="stat-label">Log Entries</div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-section">
+        <div class="controls-title">
+            <i class="fas fa-sliders-h"></i> Simulation Controls
+        </div>
+        <div class="buttons-group">
+            <form method="post" action="/Inventory/RunSingleDaySimulation" style="display: inline;">
+                <button type="submit" class="btn-sim btn-primary">
+                    <i class="fas fa-calendar-day"></i> Single Day
+                </button>
+            </form>
+
+            <form method="post" action="/Inventory/RunMultiDaySimulation" style="display: inline;">
+                <input type="number" name="days" class="days-input" value="7" min="1" max="30" required>
+                <button type="submit" class="btn-sim btn-success">
+                    <i class="fas fa-calendar-week"></i> Multi-Day
+                </button>
+            </form>
+
+            <form method="post" action="/Inventory/ResetSimulation" style="display: inline;">
+                <button type="submit" class="btn-sim btn-warning">
+                    <i class="fas fa-undo-alt"></i> Reset
+                </button>
+            </form>
+
+            <a href="/Inventory/Dashboard" class="btn-sim btn-danger" style="text-decoration: none; display: inline-block;">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Output -->
+    <div class="output-section">
+        <div class="output-header">
+            <div class="output-title">
+                <i class="fas fa-terminal"></i> Simulation Output
+            </div>
+            <div class="output-actions">
+                <button class="output-btn" onclick="clearConsole()">
+                    <i class="fas fa-trash-alt"></i> Clear
+                </button>
+                <button class="output-btn" onclick="copyConsole()">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+                <button class="output-btn" onclick="scrollToBottom()">
+                    <i class="fas fa-arrow-down"></i> Bottom
+                </button>
+            </div>
+        </div>
+
+        <div class="console-output" id="consoleOutput">
+            @if (logs.Any())
+            {
+                @foreach (var log in logs)
+                {
+                    string logClass = "info";
+                    if (log.Contains("Sale") || log.Contains("🛒") || log.Contains("SOLD"))
+                        logClass = "sale";
+                    else if (log.Contains("Purchase") || log.Contains("📦") || log.Contains("Purchased"))
+                        logClass = "purchase";
+                    else if (log.Contains("Alert") || log.Contains("⚠️") || log.Contains("Low") || log.Contains("alert"))
+                        logClass = "alert";
+                    else if (log.Contains("---") || log.Contains("===") || log.Contains("DAY"))
+                        logClass = "separator";
+
+                    <div class="console-line @logClass">@log</div>
+                }
+            }
+            else
+            {
+                <div class="empty-console">
+                    <i class="fas fa-play-circle"></i>
+                    <h4>Ready to Simulate</h4>
+                    <p>Click "Single Day" or "Multi-Day" to start</p>
+                    <small style="color: #666;">Sales, purchases, and alerts will appear here</small>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Analytics Section - Simulation Results Ke Baad -->
+    @if (ViewBag.LastTotalSales > 0)
+    {
+        <div class="analytics-section">
+            <div class="analytics-card">
+                <h4><i class="fas fa-chart-line"></i> Simulation Analytics</h4>
+                <div class="analytics-grid">
+                    <div class="analytics-box">
+                        <small>Total Sales</small>
+                        <h3>Rs. @ViewBag.LastTotalSales.ToString("N0")</h3>
+                    </div>
+                    <div class="analytics-box">
+                        <small>Total Purchases</small>
+                        <h3>Rs. @ViewBag.LastTotalPurchases.ToString("N0")</h3>
+                    </div>
+                    <div class="analytics-box">
+                        <small>Net Profit</small>
+                        <h3 class="@(ViewBag.LastNetProfit >= 0 ? "profit-highlight" : "loss-highlight")">
+                            Rs. @ViewBag.LastNetProfit.ToString("N0")
+                        </h3>
+                    </div>
+                    <div class="analytics-box">
+                        <small>Failed Sales</small>
+                        <h3>@ViewBag.LastFailedSalesCount</h3>
+                    </div>
+                </div>
+
+                <div class="analytics-grid">
+                    <div class="analytics-box">
+                        <small>Profit Margin</small>
+                        <h3>@ViewBag.LastProfitMargin.ToString("F1")%</h3>
+                    </div>
+                    <div class="analytics-box">
+                        <small>Lost Revenue (Est.)</small>
+                        <h3>Rs. @ViewBag.LastLostRevenue.ToString("N0")</h3>
+                    </div>
+                    <div class="analytics-box">
+                        <small>Best Product</small>
+                        <h3 style="font-size: 16px;">@ViewBag.BestProductName</h3>
+                    </div>
+                    <div class="analytics-box">
+                        <small>Total Days</small>
+                        <h3>@ViewBag.SimulationDays</h3>
+                    </div>
+                </div>
+
+                <div class="insight-box">
+                    <i class="fas fa-lightbulb"></i>
+                    @if (ViewBag.LastNetProfit > 0)
+                    {
+                        <span>✅ Business is <strong>PROFITABLE</strong> with Rs. @ViewBag.LastNetProfit.ToString("N0") profit! </span>
+                        if (ViewBag.LastFailedSalesCount > 0)
+                        {
+                            <span>⚠️ But <strong>@ViewBag.LastFailedSalesCount</strong> sales failed due to stock outs. Fix stock management to increase profit by Rs. @ViewBag.LastLostRevenue.ToString("N0").</span>
+                        }
+                    }
+                    else
+                    {
+                        <span>⚠️ Business is in <strong>LOSS</strong>. Need to reduce purchases or increase sales.</span>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<script>
+    // Scroll to bottom
+    function scrollToBottom() {
+        const consoleDiv = document.getElementById('consoleOutput');
+        consoleDiv.scrollTop = consoleDiv.scrollHeight;
+    }
+
+    // Copy console content
+    function copyConsole() {
+        const consoleDiv = document.getElementById('consoleOutput');
+        const text = consoleDiv.innerText;
+        navigator.clipboard.writeText(text);
+        alert('✓ Console content copied to clipboard');
+    }
+
+    // Clear console (visual only, server data remains)
+    function clearConsole() {
+        if(confirm('Clear console display? (Logs will reappear on next simulation)')) {
+            const consoleDiv = document.getElementById('consoleOutput');
+            consoleDiv.innerHTML = '<div class="empty-console"><i class="fas fa-eraser"></i><h4>Console Cleared</h4><p>Run simulation to see new logs</p></div>';
+        }
+    }
+
+    // Auto scroll on load
+    document.addEventListener('DOMContentLoaded', function() {
+        scrollToBottom();
+    });
+</script>

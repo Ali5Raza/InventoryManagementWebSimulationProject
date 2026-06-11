@@ -1,0 +1,103 @@
+﻿@model List<InventoryManagementWeb.Models.Product>
+@{
+    ViewData["Title"] = "Products";
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-white">
+        <h4><i class="fas fa-list me-2"></i>All Products</h4>
+    </div>
+    <div class="card-body">
+        <table class="table table-hover" id="productsTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Price</th>
+                    <th>Reorder Level</th>
+                    <th>Last Updated</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in Model)
+                {
+                    <tr>
+                        <td>@product.Name</td>
+                        <td>@product.Category</td>
+                        <td>@product.Quantity</td>
+                        <td>$@product.Price.ToString("N2")</td>
+                        <td>@product.ReorderLevel</td>
+                        <td>@product.LastUpdated.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#stockModal"
+                                    data-id="@product.Id" data-name="@product.Name">
+                                <i class="fas fa-exchange-alt"></i> Stock
+                            </button>
+                            <a href="/Inventory/DeleteProduct/@product.Id"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('Delete @product.Name?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Stock Update Modal -->
+<div class="modal fade" id="stockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Update Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="/Inventory/UpdateStock">
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="productId" />
+                    <p>Product: <strong id="productName"></strong></p>
+                    <div class="mb-3">
+                        <label>Quantity</label>
+                        <input type="number" name="quantity" class="form-control" required min="1" />
+                    </div>
+                    <div class="mb-3">
+                        <label>Action</label>
+                        <select name="action" class="form-select">
+                            <option value="add">Add Stock (+)</option>
+                            <option value="remove">Remove Stock (-)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Update</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var stockModal = document.getElementById('stockModal');
+        stockModal.addEventListener('show.bs.modal', function(event) {
+            var button = event.relatedTarget;
+            var id = button.getAttribute('data-id');
+            var name = button.getAttribute('data-name');
+            document.getElementById('productId').value = id;
+            document.getElementById('productName').textContent = name;
+        });
+    </script>
+}

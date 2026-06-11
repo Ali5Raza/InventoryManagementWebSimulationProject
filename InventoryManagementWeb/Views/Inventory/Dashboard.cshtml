@@ -1,0 +1,622 @@
+﻿@model InventoryManagementWeb.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<!-- Chart.js CDN for graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+<!-- Animated Counter Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+<style>
+    /* Animations */
+    @@keyframes fadeInUp {
+        from
+
+    {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    }
+
+    @@keyframes pulse {
+        0%
+
+    {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+
+    }
+
+    @@keyframes slideIn {
+        from
+
+    {
+        opacity: 0;
+        transform: translateX(-50px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    }
+
+    .animated-card {
+        animation: fadeInUp 0.6s ease-out;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .stat-card:hover::before {
+            left: 100%;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px) scale(1.02);
+        }
+
+    .stat-icon {
+        font-size: 3rem;
+        margin-bottom: 15px;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .chart-container {
+        background: white;
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+    }
+
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+    .activity-item {
+        padding: 12px;
+        border-left: 3px solid #667eea;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+
+        .activity-item:hover {
+            transform: translateX(5px);
+            background: #e9ecef;
+        }
+
+    .progress-bar-custom {
+        height: 8px;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transition: width 1s ease-in-out;
+    }
+
+    .theme-toggle {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        z-index: 1000;
+        transition: all 0.3s;
+    }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+
+    body.dark-mode {
+        background: linear-gradient(135deg, #1e1e2f 0%, #2d2d44 100%);
+        color: white;
+    }
+
+        body.dark-mode .stat-card,
+        body.dark-mode .chart-container,
+        body.dark-mode .activity-item {
+            background: #2d2d44;
+            color: white;
+        }
+
+        body.dark-mode .table-custom {
+            background: #2d2d44;
+            color: white;
+        }
+
+    .counter {
+        font-size: 2.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+</style>
+
+<!-- Success Message -->
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show animated-card" role="alert">
+        <i class="fas fa-check-circle"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Statistics Cards with Animations -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card animated-card" style="animation-delay: 0.1s;">
+            <div class="stat-icon">
+                <i class="fas fa-box text-primary"></i>
+            </div>
+            <div class="stat-value counter" id="totalProducts">0</div>
+            <div class="stat-label">Total Products</div>
+            <small class="text-muted">+12% this month</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card animated-card" style="animation-delay: 0.2s;">
+            <div class="stat-icon">
+                <i class="fas fa-cubes text-success"></i>
+            </div>
+            <div class="stat-value counter" id="totalUnits">0</div>
+            <div class="stat-label">Total Units in Stock</div>
+            <small class="text-muted">+5% vs last week</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card animated-card" style="animation-delay: 0.3s;">
+            <div class="stat-icon">
+                <i class="fas fa-dollar-sign text-info"></i>
+            </div>
+            <div class="stat-value counter" id="totalValue">0</div>
+            <div class="stat-label">Inventory Value</div>
+            <small class="text-muted">↑ 8% from last month</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card animated-card" style="animation-delay: 0.4s;">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle text-warning"></i>
+            </div>
+            <div class="stat-value counter" id="lowStockCount">0</div>
+            <div class="stat-label">Low Stock Alerts</div>
+            <small class="text-muted">Need attention!</small>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="chart-container animated-card" style="animation-delay: 0.5s;">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-line text-primary"></i>
+                Weekly Sales Trend
+                <button class="btn btn-sm btn-outline-primary float-end" onclick="refreshChart()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </h5>
+            <canvas id="salesChart" height="250"></canvas>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="chart-container animated-card" style="animation-delay: 0.6s;">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-pie text-success"></i>
+                Category Distribution
+            </h5>
+            <canvas id="categoryChart" height="250"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Second Row of Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-md-5">
+        <div class="chart-container animated-card" style="animation-delay: 0.7s;">
+            <h5 class="mb-3">
+                <i class="fas fa-tachometer-alt text-info"></i>
+                Inventory Health Meter
+            </h5>
+            <canvas id="healthMeter" height="200"></canvas>
+            <div class="text-center mt-3" id="healthStatus"></div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="chart-container animated-card" style="animation-delay: 0.8s;">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-bar text-warning"></i>
+                Top Products by Stock Value
+            </h5>
+            <canvas id="topProductsChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Products and Activity -->
+<div class="row g-4 mb-4">
+    <div class="col-md-7">
+        <div class="chart-container animated-card" style="animation-delay: 0.9s;">
+            <h5 class="mb-3">
+                <i class="fas fa-list-alt text-primary"></i>
+                Recent Products
+                <input type="text" id="searchInput" class="form-control float-end w-50" placeholder="🔍 Search products..." style="width: auto;">
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-hover" id="productsTable">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Stock Level</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in Model.Products)
+                        {
+                            <tr class="product-row">
+                                <td><i class="fas fa-box me-2"></i>@product.Name</td>
+                                <td>@product.Category</td>
+                                <td>@product.Quantity</td>
+                                <td>$@product.Price.ToString("N2")</td>
+                                <td>
+                                    @if (product.Quantity <= product.ReorderLevel)
+                                    {
+                                        <span class="badge-danger animate-pulse">⚠️ Critical</span>
+                                    }
+                                    else if (product.Quantity <= product.ReorderLevel * 2)
+                                    {
+                                        <span class="badge-warning">⚠️ Low</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-success">✓ Good</span>
+                                    }
+                                </td>
+                                <td style="width: 150px;">
+                                    <div class="progress">
+                                        <div class="progress-bar progress-bar-custom"
+                                             style="width: @((product.Quantity * 100) / (product.ReorderLevel * 5))%">
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="chart-container animated-card" style="animation-delay: 1s;">
+            <h5 class="mb-3">
+                <i class="fas fa-bell text-warning"></i>
+                Low Stock Alerts
+                <span class="badge bg-danger float-end">@Model.LowStockProducts.Count</span>
+            </h5>
+            <div id="lowStockList">
+                @if (Model.LowStockProducts.Any())
+                {
+                    @foreach (var product in Model.LowStockProducts)
+                    {
+                        <div class="activity-item">
+                            <i class="fas fa-exclamation-circle text-danger"></i>
+                            <strong>@product.Name</strong> - Only @product.Quantity units left!
+                            <div class="small text-muted">Reorder at: @product.ReorderLevel units</div>
+                            <button class="btn btn-sm btn-primary mt-2" onclick="quickRestock('@product.Id')">
+                                <i class="fas fa-truck"></i> Quick Restock
+                            </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-success">
+                        <i class="fas fa-check-circle fa-3x"></i>
+                        <p>All stock levels are healthy!</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Quick Actions Panel -->
+        <!-- Quick Actions Panel - Simplified -->
+        <div class="chart-container mt-4 animated-card">
+            <h5 class="mb-3">
+                <i class="fas fa-bolt text-info"></i>
+                Quick Actions
+            </h5>
+            <div class="row g-2">
+                <div class="col-6">
+                    <a href="/Inventory/AddProduct" class="btn btn-gradient w-100">
+                        <i class="fas fa-plus"></i> Add Product
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="/Inventory/Simulation" class="btn btn-info w-100">
+                        <i class="fas fa-robot"></i> Go to Simulation
+                    </a>
+                </div>
+                <div class="col-6">
+                    <button class="btn btn-warning w-100" onclick="exportToCSV()">
+                        <i class="fas fa-download"></i> Export CSV
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button class="btn btn-secondary w-100" onclick="window.print()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Date/Time Display -->
+<div class="chart-container animated-card text-center" style="animation-delay: 1.2s;">
+    <div class="row">
+        <div class="col-md-6">
+            <i class="fas fa-calendar-alt"></i> Today's Date:
+            <strong id="currentDate"></strong>
+        </div>
+        <div class="col-md-6">
+            <i class="fas fa-clock"></i> Live Time:
+            <strong id="liveClock"></strong>
+        </div>
+    </div>
+</div>
+
+<!-- Theme Toggle Button -->
+<button class="theme-toggle" onclick="toggleTheme()">
+    <i class="fas fa-moon"></i>
+</button>
+
+<script>
+    // Animated Counter Function
+    function animateCounter(elementId, targetValue) {
+        let current = 0;
+        const increment = targetValue / 50;
+        const element = document.getElementById(elementId);
+
+        const updateCounter = () => {
+            current += increment;
+            if (current < targetValue) {
+                element.textContent = Math.floor(current);
+                requestAnimationFrame(updateCounter);
+            } else {
+                element.textContent = targetValue;
+            }
+        };
+
+        updateCounter();
+    }
+
+    // Initialize Counters
+    animateCounter('totalProducts', @Model.TotalProducts);
+    animateCounter('totalUnits', @Model.TotalUnits);
+    animateCounter('totalValue', @Model.TotalValue);
+    animateCounter('lowStockCount', @Model.LowStockCount);
+
+    // Sales Chart Data (Sample - you can make dynamic)
+    const ctx1 = document.getElementById('salesChart').getContext('2d');
+    new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [{
+                label: 'Sales ($)',
+                data: [1250, 1890, 2100, 1780, 2450, 3200, 2890],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4,
+                fill: true
+            }, {
+                label: 'Purchases ($)',
+                data: [800, 1200, 1500, 1300, 1800, 2200, 2000],
+                borderColor: '#764ba2',
+                backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // Category Distribution Chart
+    const categories = {};
+    @foreach (var product in Model.Products)
+    {
+            @:categories['@product.Category'] = (categories['@product.Category'] || 0) + @product.Quantity;
+    }
+
+    const ctx2 = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(categories),
+            datasets: [{
+                data: Object.values(categories),
+                backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // Top Products Chart
+    const topProducts = @Html.Raw(Json.Serialize(Model.Products.OrderByDescending(p => p.Quantity * p.Price).Take(5).Select(p => new { p.Name, Value = p.Quantity * p.Price })));
+
+    const ctx3 = document.getElementById('topProductsChart').getContext('2d');
+    new Chart(ctx3, {
+        type: 'bar',
+        data: {
+            labels: topProducts.map(p => p.name),
+            datasets: [{
+                label: 'Stock Value ($)',
+                data: topProducts.map(p => p.value),
+                backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                borderRadius: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+
+    // Health Meter (Gauge Chart)
+    const healthPercentage = ((@Model.TotalUnits - @Model.LowStockCount * 10) / @Model.TotalUnits) * 100;
+    const ctx4 = document.getElementById('healthMeter').getContext('2d');
+    new Chart(ctx4, {
+        type: 'doughnut',
+        data: {
+            labels: ['Healthy Stock', 'Low Stock', 'Critical'],
+            datasets: [{
+                data: [healthPercentage, 20, 10],
+                backgroundColor: ['#00b894', '#fdcb6e', '#ff4757'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            cutout: '70%',
+            responsive: true,
+            plugins: {
+                tooltip: { enabled: true }
+            }
+        }
+    });
+
+    document.getElementById('healthStatus').innerHTML = `
+        <div class="alert alert-success">
+            <strong>Inventory Health: ${Math.round(healthPercentage)}%</strong><br>
+            Your inventory is in good condition!
+        </div>
+    `;
+
+    // Search Functionality
+    document.getElementById('searchInput').addEventListener('keyup', function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.product-row');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+
+    // Live Clock and Date
+    function updateDateTime() {
+        const now = new Date();
+        document.getElementById('currentDate').textContent = now.toLocaleDateString('en-PK', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+        document.getElementById('liveClock').textContent = now.toLocaleTimeString('en-PK');
+    }
+
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // Theme Toggle (Dark/Light Mode)
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        const btn = document.querySelector('.theme-toggle i');
+        if (document.body.classList.contains('dark-mode')) {
+            btn.classList.remove('fa-moon');
+            btn.classList.add('fa-sun');
+        } else {
+            btn.classList.remove('fa-sun');
+            btn.classList.add('fa-moon');
+        }
+    }
+
+    // Quick Restock Function
+    function quickRestock(productId) {
+        fetch(`/Inventory/QuickRestock?id=${productId}`, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+    }
+
+    // Refresh Chart Data
+    function refreshChart() {
+        location.reload();
+    }
+
+    // Export to CSV
+    function exportToCSV() {
+        window.location.href = '/Inventory/ExportCSV';
+    }
+</script>
